@@ -94,7 +94,9 @@ jobs:
         run: swift test -v --skip-build
 
   build-android:
-    runs-on: ubuntu-latest
+    # ubuntu-latest is now 26.04, for which swift.org publishes no 6.3.1 host
+    # toolchain (the Android action's download returns 404); 24.04 has one.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     # Cross-compiling the macro test target trips swiftlang/swift-package-manager#8094
     # (missing index-store unit); this drops that host-only target from the graph.
