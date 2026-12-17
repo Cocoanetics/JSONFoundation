@@ -65,8 +65,8 @@ public final class TCPClientTransport<Framing: MessageFraming>: JSONRPCMessageTr
 
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
-        // On Glibc/Musl `SOCK_STREAM` is an enum; on Darwin/Bionic it is an Int32.
-        #if canImport(Glibc) || canImport(Musl)
+        // On Glibc `SOCK_STREAM` is an enum; on Darwin, Bionic and Musl it is an Int32.
+        #if canImport(Glibc)
         hints.ai_socktype = Int32(SOCK_STREAM.rawValue)
         #else
         hints.ai_socktype = SOCK_STREAM
