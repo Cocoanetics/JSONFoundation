@@ -77,6 +77,33 @@ jobs:
       - name: Test (Linux)
         run: swift test -v --skip-build
 
+  build-linux-static:
+    # Compiles the `canImport(Musl)` side of platform `#if`s, which no other job
+    # does. One architecture is enough: compile errors are the same on aarch64.
+    runs-on: ubuntu-latest
+    container: swift:6.4.2-jammy
+    timeout-minutes: 25
+    env:
+      # The SDK must match the container's toolchain version. The checksum is
+      # the one swift.org publishes for it.
+      STATIC_SDK_URL: https://download.swift.org/swift-6.4.2-release/static-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_static-linux-0.1.0.artifactbundle.tar.gz
+      STATIC_SDK_CHECKSUM: 3786b179936d9cc9e266dd506bd1654176358d7b25288e243359f4d17cc4dc5a
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify Swift version
+        run: swift --version
+      - name: Cache the Static Linux SDK
+        id: static-sdk
+        uses: actions/cache@v5
+        with:
+          path: .build/swift-sdks
+          key: static-linux-sdk-${{ env.STATIC_SDK_CHECKSUM }}
+      - name: Install the Static Linux SDK
+        if: steps.static-sdk.outputs.cache-hit != 'true'
+        run: swift sdk install "$STATIC_SDK_URL" --checksum "$STATIC_SDK_CHECKSUM" --swift-sdks-path .build/swift-sdks
+      - name: Build (static Linux, musl)
+        run: swift build -v --swift-sdk x86_64-swift-linux-musl --swift-sdks-path .build/swift-sdks
+
   build-windows:
     runs-on: windows-latest
     timeout-minutes: 45
