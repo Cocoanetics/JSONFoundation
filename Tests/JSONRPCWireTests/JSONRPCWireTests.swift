@@ -68,56 +68,56 @@ private func text(_ data: Data) -> String? { String(data: data, encoding: .utf8)
 
 // MARK: - SSEEventDecoder
 
-@Test func sseDecodesOneEvent() throws {
+@Test func sseDecodesOneEvent() {
     var decoder = SSEEventDecoder()
-    let out = try decoder.push(body("data: {\"id\":1}\n\n"))
+    let out = decoder.push(body("data: {\"id\":1}\n\n"))
     #expect(out.count == 1)
     #expect(text(out[0]) == "{\"id\":1}")
 }
 
-@Test func sseIgnoresCommentsAndNonDataFields() throws {
+@Test func sseIgnoresCommentsAndNonDataFields() {
     var decoder = SSEEventDecoder()
-    let out = try decoder.push(body(": keep-alive\nevent: message\nid: 7\ndata: {\"x\":1}\n\n"))
+    let out = decoder.push(body(": keep-alive\nevent: message\nid: 7\ndata: {\"x\":1}\n\n"))
     #expect(out.count == 1)
     #expect(text(out[0]) == "{\"x\":1}")
 }
 
-@Test func sseDecodesTwoEventsInOneChunk() throws {
+@Test func sseDecodesTwoEventsInOneChunk() {
     var decoder = SSEEventDecoder()
-    let out = try decoder.push(body("data: {\"a\":1}\n\ndata: {\"b\":2}\n\n"))
+    let out = decoder.push(body("data: {\"a\":1}\n\ndata: {\"b\":2}\n\n"))
     #expect(out.count == 2)
     #expect(text(out[1]) == "{\"b\":2}")
 }
 
-@Test func sseToleratesCRLF() throws {
+@Test func sseToleratesCRLF() {
     var decoder = SSEEventDecoder()
-    let out = try decoder.push(body("data: {\"id\":5}\r\n\r\n"))
+    let out = decoder.push(body("data: {\"id\":5}\r\n\r\n"))
     #expect(out.count == 1)
     #expect(text(out[0]) == "{\"id\":5}")
 }
 
-@Test func sseJoinsMultipleDataLines() throws {
+@Test func sseJoinsMultipleDataLines() {
     // Doc-promised: multiple `data:` lines of one event join with "\n".
     var decoder = SSEEventDecoder()
-    let out = try decoder.push(body("data: {\"a\":\ndata: 1}\n\n"))
+    let out = decoder.push(body("data: {\"a\":\ndata: 1}\n\n"))
     #expect(out.count == 1)
     #expect(text(out[0]) == "{\"a\":\n1}")
 }
 
-@Test func sseReassemblesAcrossChunks() throws {
+@Test func sseReassemblesAcrossChunks() {
     // The SSE path is the one that actually sees arbitrary network chunking.
     var decoder = SSEEventDecoder()
     var emitted: [Data] = []
-    for byte in body("data: {\"id\":9}\n\n") { emitted += try decoder.push(Data([byte])) }
+    for byte in body("data: {\"id\":9}\n\n") { emitted += decoder.push(Data([byte])) }
     #expect(emitted.count == 1)
     #expect(text(emitted[0]) == "{\"id\":9}")
 }
 
-@Test func sseTreatsBareFieldNameAsEmptyValue() throws {
+@Test func sseTreatsBareFieldNameAsEmptyValue() {
     // Doc-promised: a line with no colon is a field name with an empty value, so
     // a bare `data` line contributes an empty payload — still a dispatched event.
     var decoder = SSEEventDecoder()
-    let out = try decoder.push(body("data\n\n"))
+    let out = decoder.push(body("data\n\n"))
     #expect(out.count == 1)
     #expect(text(out[0]) == "")
 }
